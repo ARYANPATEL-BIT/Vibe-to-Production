@@ -40,7 +40,7 @@ The same posts and comments, stored two ways:
 
 **Relational databases** enforce a **schema**: each column has a type, and **constraints** (rules the database checks on every write) say which values are allowed, which must be unique, and which must point at a real row in another table. A **join** combines tables in one query. **Transactions** change many rows in many tables as one all-or-nothing step ([Transactions and isolation](./08-transactions-and-isolation.md)). Postgres also stores JSON in `jsonb` columns, with indexes, so you can keep loosely structured data, like settings or third-party payloads, next to strict tables.
 
-**Document databases** keep everything about one thing in one document. Reading a whole document is one fast lookup, and the shape can differ from one document to the next. They're designed around that single read, so joins are limited or absent: Firestore's Standard edition has none, while MongoDB's `$lookup` and Firestore's newer Enterprise pipeline queries can join, but data models are usually built to avoid needing them. The usual result is copying data into every document that shows it, and keeping the copies in sync yourself. Firestore's strengths are real: live listeners, offline sync on phones, and no server to run.
+**Document databases** keep everything about one thing in one document. Reading a whole document is one fast lookup, and the shape can differ from one document to the next. They're designed around that single read: Firestore queries have no joins, and MongoDB has `$lookup`, but document data models are usually built to avoid needing it. The usual result is copying data into every document that shows it, and keeping the copies in sync yourself. Firestore's strengths are real: live listeners, offline sync on phones, and no server to run.
 
 **Key-value stores** do one thing extremely well. Redis keeps data in memory, which makes it a good fit for caches, sessions, rate-limit counters and job queues, sitting next to your main database. DynamoDB scales to huge traffic, as long as you design the table around the exact questions you'll ask, up front.
 
@@ -53,7 +53,7 @@ The same posts and comments, stored two ways:
 | | Relational (Postgres) | Document (MongoDB, Firestore) | Key-value (Redis, DynamoDB) |
 |---|---|---|---|
 | Shape | Fixed columns, linked tables | Nested documents, flexible | One value per key |
-| Relationships | Foreign keys and joins | Copies, or limited joins | None |
+| Relationships | Foreign keys and joins | Copies (MongoDB also has `$lookup`) | None |
 | Rules enforced by the database | Types, unique, foreign keys, checks | Few or optional | Almost none |
 | Multi-record changes | Transactions | Supported, with limits | Very limited |
 | Best at | Most app data | Self-contained records, mobile offline sync | Caches, sessions, counters, huge simple workloads |
