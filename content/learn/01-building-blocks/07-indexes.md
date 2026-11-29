@@ -26,7 +26,7 @@ Queries that take 2 ms with 1,000 rows take seconds with 10 million, and the slo
 
 **Column order in composite indexes.** An index on `(user_id, created_at desc)` is sorted by `user_id` first and, within each user, newest first: like a phone book sorted by surname, then first name. It answers "this user's orders, newest first" by jumping to that user and reading the first 20 entries. It also serves queries on `user_id` alone. It does little for queries on `created_at` alone, just as a phone book doesn't help you find everyone named Priya. The rule: columns you filter with `=` go first, then the column you sort or filter by range. Postgres 18 added "skip scan", which sometimes uses a later column without the first, but don't design around it.
 
-**Partial indexes** cover only rows matching a condition, so they're small and quick to maintain. If your workers poll for pending orders, an index on `created_at where status = 'pending'` holds only those rows. In a test with 1 million orders, 2% of them pending, the partial index was 456 kB; a composite index on `(user_id, created_at)` over every row was 39 MB.
+**Partial indexes** cover only rows matching a condition, so they're small and quick to maintain. If your workers poll for pending orders, an index on `created_at where status = 'pending'` holds only those rows. In the one local test described below, where 2% of orders were pending, the partial index was 456 kB, against 39 MB for a composite index over every row.
 
 **Reading EXPLAIN.** Put `explain analyze` before a query to see how Postgres ran it. The words to look for:
 
@@ -80,8 +80,8 @@ Check after the app has run normally for a while, including any monthly jobs. On
 
 ## Numbers to remember
 
-- Postgres stores tables and indexes in pages of 8 kB. In the test below, the B-tree over 1 million rows was 3 levels deep, so a lookup read 3 index pages to find its place.
-- In the test below, with 1 million orders, one composite index was 39 MB against 73 MB for the table itself: indexes aren't small, so count them.
+- Postgres stores tables and indexes in pages of 8 kB.
+- One local test, not a general figure: Postgres 17 on a laptop, 1 million orders from 1,000 users. The table was 73 MB, the `(user_id, created_at)` index 39 MB, a partial index over 2% of rows 456 kB, and the B-tree 3 levels deep. Your sizes and timings will differ: measure yours with `pg_relation_size` and `explain analyze`.
 - A composite index can have up to 32 columns, but 2 or 3 is normal.
 
 ## Where it bites a vibe-coded app
@@ -101,7 +101,7 @@ create index orders_user_id_idx on public.orders (user_id);
 create index orders_created_at_idx on public.orders (created_at);
 ```
 
-Each looks right, but no single index answers both "this user" and "newest first". On a test table of 1 million orders from 1,000 users (Postgres 17), the planner walked backwards through *every* user's recent orders and discarded the ones that weren't this user's:
+Each looks right, but no single index answers both "this user" and "newest first". In one local test (Postgres 17, 1 million orders from 1,000 users), the planner walked backwards through *every* user's recent orders and discarded the ones that weren't this user's:
 
 ```text
 Limit (actual rows=20)
@@ -111,7 +111,7 @@ Limit (actual rows=20)
 Execution Time: 1.524 ms
 ```
 
-21,457 rows read to return 20. That number grows with every new user, because it's everyone else's orders standing in the way. The fix is one composite index in the right order:
+In that test it read 21,457 rows to return 20. Your number will differ, but it grows with every new user, because it's everyone else's orders standing in the way. The fix is one composite index in the right order:
 
 ```sql
 drop index public.orders_user_id_idx;
