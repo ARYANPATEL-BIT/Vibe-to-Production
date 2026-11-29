@@ -33,10 +33,78 @@ Your webhook URL is public. Anyone can send it a fake "payment succeeded" messag
 
 ### 4. Handle every webhook twice safely
 
-Providers explicitly retry and may deliver the same event more than once. Store each event's ID in a table with a unique constraint and skip ones you've already processed.
+Providers retry, may deliver the same event more than once, and don't promise any order. Three habits make that harmless:
+
+- **Record the event and apply it in one transaction.** A Postgres function, called with `rpc()`, records the event ID and writes the change together. If the ID is already there, it's a duplicate: nothing changes and you return 200. If anything fails, both roll back and you return 500, so the provider's retry starts clean.
+- **Set state, never add to it.** Write "status is active until 29 December", never "add 30 days". Stripe occasionally sends two separate events, with different IDs, for one change, so deduplicating by ID alone isn't enough.
+- **Fetch the current state.** A "cancelled" event can arrive before an older "updated" one. On every subscription event, fetch the subscription from the provider's API and write what it says now, instead of trusting the event's order or payload.
+
+The tables and the function, as a migration:
+
+```sql
+-- Event IDs already applied. Only the webhook handler, using the secret key, touches it.
+create table public.processed_webhook_events (
+  event_id text primary key,
+  processed_at timestamptz not null default now()
+);
+alter table public.processed_webhook_events enable row level security;
+revoke all on public.processed_webhook_events from anon, authenticated;
+
+-- Who has what. Users can read their own rows; only the webhook handler writes.
+create table public.subscriptions (
+  stripe_subscription_id text primary key,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  status text not null,
+  current_period_end timestamptz not null,
+  updated_at timestamptz not null default now()
+);
+create index on public.subscriptions (user_id);
+alter table public.subscriptions enable row level security;
+create policy "users read own subscriptions" on public.subscriptions
+  for select to authenticated using ((select auth.uid()) = user_id);
+revoke all on public.subscriptions from anon, authenticated;
+grant select on public.subscriptions to authenticated;
+
+-- Records the event and applies it in one transaction: both happen, or neither does.
+create function public.apply_subscription_event(
+  p_event_id text,
+  p_subscription_id text,
+  p_user_id uuid,
+  p_status text,
+  p_current_period_end timestamptz
+) returns text
+language plpgsql
+set search_path = ''
+as $$
+begin
+  insert into public.processed_webhook_events (event_id)
+  values (p_event_id)
+  on conflict (event_id) do nothing;
+
+  if not found then
+    return 'duplicate'; -- already applied: change nothing
+  end if;
+
+  -- Set the state the provider reports now. Never add to it.
+  insert into public.subscriptions (stripe_subscription_id, user_id, status, current_period_end)
+  values (p_subscription_id, p_user_id, p_status, p_current_period_end)
+  on conflict (stripe_subscription_id) do update
+    set status = excluded.status,
+        current_period_end = excluded.current_period_end,
+        updated_at = now();
+
+  return 'applied';
+end;
+$$;
+
+-- Only the server's secret key may call it.
+revoke execute on function public.apply_subscription_event from public, anon, authenticated;
+grant execute on function public.apply_subscription_event to service_role;
+```
+
+The route handler (Next.js 16, stripe-node on API version `2025-03-31.basil` or later, where the billing period lives on each subscription item). When your server creates the Checkout Session, it sets `subscription_data: { metadata: { user_id } }`, so every subscription carries the ID of the user who bought it.
 
 ```ts
-// Illustrative Next.js route handler for Stripe
 export async function POST(req: Request) {
   const body = await req.text(); // raw body: required for the signature check
   const signature = req.headers.get("stripe-signature") ?? "";
@@ -48,21 +116,48 @@ export async function POST(req: Request) {
     return new Response("Invalid signature", { status: 400 });
   }
 
-  // processed_events.id is a primary key, so a duplicate insert fails
-  const { error } = await admin.from("processed_events").insert({ id: event.id });
-  if (error?.code === "23505") return new Response("Already handled", { status: 200 });
+  const subscriptionId = subscriptionIdFor(event);
+  if (!subscriptionId) return new Response("Ignored", { status: 200 });
 
-  try {
-    await handleEvent(event); // update the user's plan in your database
-  } catch (err) {
-    await admin.from("processed_events").delete().eq("id", event.id); // let the provider retry
-    throw err;
+  // Don't trust the event's order or its copy of the data: read the subscription as it is now.
+  // If this call throws, the route returns 500 and Stripe retries.
+  const sub = await stripe.subscriptions.retrieve(subscriptionId);
+
+  const { data, error } = await admin.rpc("apply_subscription_event", {
+    p_event_id: event.id,
+    p_subscription_id: sub.id,
+    p_user_id: sub.metadata.user_id,
+    p_status: sub.status,
+    p_current_period_end: new Date(sub.items.data[0].current_period_end * 1000).toISOString(),
+  });
+
+  if (error) {
+    // The transaction rolled back, so nothing was saved and the retry starts clean.
+    console.error("webhook failed", { eventId: event.id, code: error.code });
+    return new Response("Failed", { status: 500 });
   }
-  return new Response("ok", { status: 200 });
+  return new Response(data, { status: 200 }); // "applied" or "duplicate"
+}
+
+function subscriptionIdFor(event: Stripe.Event): string | null {
+  switch (event.type) {
+    case "checkout.session.completed": {
+      const sub = event.data.object.subscription;
+      return typeof sub === "string" ? sub : null; // null for one-time payments
+    }
+    case "customer.subscription.created":
+    case "customer.subscription.updated":
+    case "customer.subscription.deleted":
+      return event.data.object.id;
+    default:
+      return null;
+  }
 }
 ```
 
-`admin` here is a server-only client using your secret key. This is one of the few places that key belongs, because webhooks aren't requests from a user.
+`admin` here is a server-only client using your secret key. This is one of the few places that key belongs, because webhooks aren't requests from a user. The function is callable only with that key, and a paid feature checks for a `subscriptions` row with status `active` or `trialing` and a `current_period_end` in the future.
+
+If an event should also trigger slow work, like a welcome email, have the same function insert a job row and let a background job send it, so the handler still answers quickly. [Webhooks](../learn/01-building-blocks/03-webhooks.md) explains why each step is there.
 
 ### 5. Store entitlements in your database, written only by the server
 
@@ -93,7 +188,7 @@ Give users a self-serve way to cancel and update their card (Stripe Customer Por
 - [ ] Hosted checkout; no card data touches your servers
 - [ ] Prices and plans are decided server-side from fixed IDs
 - [ ] Access is granted only by verified webhooks, never by the success page
-- [ ] Webhook handler is idempotent (event IDs stored with a unique constraint)
+- [ ] Each webhook's event ID is recorded in the same transaction as its change (one Postgres function), so a duplicate changes nothing and a failure saves nothing; handlers set state fetched from the provider, never increment
 - [ ] Entitlements table is writable only by the server
 - [ ] Failed payment, cancellation, refund and dispute paths are handled
 - [ ] Users can cancel and update payment details themselves
