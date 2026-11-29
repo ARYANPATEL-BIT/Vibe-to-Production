@@ -10,7 +10,7 @@ A **webhook** is an HTTP request another service sends to your server when somet
 
 ## Why it matters
 
-Money and access run through webhooks: payments, renewals, cancellations, refunds. Each mistake costs something different:
+Money and access run through webhooks, and each mistake costs something different:
 
 - **No signature check:** anyone can post a fake "payment succeeded" and get your paid plan.
 - **No deduplication:** providers deliver the same event more than once, so credits get added twice.
@@ -53,15 +53,15 @@ export function isValidSignature(rawBody: string, header: string | null, secret:
 
 **Replays.** Someone who captures a genuine delivery, from a log or a debugging proxy, can resend it later with its signature still valid. If the provider signs a timestamp along with the body, reject anything old: Stripe's libraries refuse events more than 5 minutes old by default, and a tolerance of 0 turns that check off. Retries get a fresh timestamp and signature, so real retries still pass.
 
-Not every provider signs a timestamp. GitHub's signature covers only the body, and its delivery ID header isn't signed, so an attacker can change it and slip past deduplication. That's one more reason for step 4: a replayed old event just makes you fetch, and write, the current state again.
+Not every provider signs a timestamp. GitHub's signature covers only the body, and its delivery ID header isn't signed, so an attacker can change it and slip past deduplication. Step 4 covers that: a replayed old event just makes you fetch and write the current state again.
 
 **Duplicates.** Providers deliver **at least once**: unsure whether you got an event, they send it again. Record each event ID in a table with a unique key, in the *same transaction* as the change it causes, so both commit or roll back together: a repeat finds the ID and changes nothing, and a crash halfway saves neither, so the retry starts clean. With the Supabase client, the only way to run two writes in one transaction is a Postgres function called with `rpc()` ([Transactions and isolation](./08-transactions-and-isolation.md)). [Payments](../../ship/07-payments.md#4-handle-every-webhook-twice-safely) has the full function and route.
 
-Stripe notes that it occasionally sends two *separate* events, with different IDs, for one change. So handlers set state ("status is active until 29 December") and never add to it ("+30 days"). Applying the same fact twice is harmless.
+Stripe occasionally sends two *separate* events, with different IDs, for one change. So handlers set state ("status is active until 29 December") and never add to it ("+30 days"). Applying the same fact twice is harmless.
 
 **Order.** Stripe doesn't guarantee events arrive in the order they happened, and says not to sort them by their `created` time. So on each subscription event, fetch the subscription from Stripe's API and write what it says *now*, not the event's copy. One gap remains: two events for one subscription processed at the same instant can leave the slower, slightly older write in place until the next event, or a nightly re-sync, corrects it.
 
-**Answer fast.** Providers wait only seconds for your answer; GitHub gives you 10. Verify, record, write the state and reply. For slow work (welcome emails, provisioning, AI calls), insert a job row in the same transaction and let a background job do it, safely repeatable too. Don't reply while un-awaited work is still running: on serverless it can be cut off, and the provider won't retry an event you answered with 200.
+**Answer fast.** A provider that doesn't hear back in time counts the delivery as failed and sends it again: GitHub, for example, times out after 10 seconds. So answer 2xx fast and do slow work afterwards. Verify, record, write the state and reply. For slow work (emails, provisioning, AI calls), insert a job row in the same transaction and let a background job do it, safely repeatable too. Don't reply while un-awaited work is still running: on serverless it can be cut off, and the provider won't retry an event you answered with 200.
 
 ## Trade-offs
 
@@ -97,7 +97,7 @@ export async function POST(req: Request) {
 }
 ```
 
-Now anyone can `curl` a made-up `checkout.session.completed` with their own email in it and get Pro for free.
+Now anyone can `curl` a made-up `checkout.session.completed` with their email and get Pro free.
 
 The fix: pass `await req.text()` to `constructEvent` and return 400 when it throws, never continuing past a failed check. Then fetch the subscription from Stripe, and record the event and write the state in one Postgres function: the full handler is in [Payments](../../ship/07-payments.md#4-handle-every-webhook-twice-safely). Paid access is granted only there, never on the post-checkout success page.
 
@@ -132,7 +132,7 @@ Don't change any code yet.
 
 **Answers**
 
-1. The signature was computed over the exact bytes Stripe sent. Parsing and re-serializing can change spacing, key order and escapes, so the bytes you hash aren't the bytes Stripe signed.
+1. Stripe signed the exact bytes it sent. Parsing and re-serializing can change spacing, key order and escapes, so you hash different bytes.
 2. The customer gets 60 days. Record the event ID in the same transaction as the change so the repeat does nothing, and set the access end date from the subscription's current period instead of adding to it.
 3. A 500 makes the provider retry, and because the transaction rolled back, the retry starts clean. A 200 says you're done, so the event is lost.
 
