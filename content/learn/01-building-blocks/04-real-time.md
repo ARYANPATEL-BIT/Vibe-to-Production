@@ -12,7 +12,7 @@ level: builder
 
 The choice decides cost, speed and what breaks:
 
-- Polling is simple, but 1,000 open tabs asking every 5 seconds is 200 requests a second, nearly all of them answered "nothing new".
+- Polling is simple, but every open tab keeps asking, and nearly every answer is "nothing new".
 - WebSockets on a serverless host lose connections at the time limit and can't see each other across copies of your code, which is how chat messages go missing.
 - A real-time channel with no access check broadcasts private data to anyone who knows its name.
 - An AI answer that isn't streamed leaves users staring at a spinner for 20 seconds.
@@ -36,19 +36,19 @@ The choice decides cost, speed and what breaks:
                    your server <--- publish --->
 ```
 
-**SSE** is plain HTTP: the response has `Content-Type: text/event-stream`, and each message is a line starting `data:` followed by a blank line. The browser's `EventSource` reconnects by itself and sends the last event ID it saw, so the server can carry on where it stopped. Over HTTP/1.1, browsers allow only 6 open connections per site across all tabs, so seven tabs with a stream each will stall; HTTP/2 raises that to about 100.
+**SSE** is plain HTTP: the response has `Content-Type: text/event-stream`, and each message is a line starting `data:` followed by a blank line. `EventSource` reconnects by itself and sends the last event ID it saw, so a server that keeps recent events can resend the ones you missed. Most don't, so plan to refetch. Over HTTP/1.1, browsers allow only 6 open connections per site across all tabs, so a seventh tab's stream stalls.
 
 **WebSockets** start as an HTTP request that asks to switch protocols. After that, the connection carries messages both ways until someone closes it. WebSockets aren't covered by CORS, the rule that stops other sites reading your API's responses, and the browser sends your cookies with the upgrade request whenever they're allowed: always for `SameSite=None` cookies, and for `Lax` ones when the page opening the socket is on the same site, such as another of your subdomains. So the server must check the `Origin` header on the upgrade, and check who the user is.
 
 **Why WebSockets fit awkwardly on serverless.** A plain serverless function starts for one request and stops when it answers, so it can't hold a connection open. Platforms that do support them (Cloudflare Workers and AWS API Gateway have for years, and Vercel added WebSocket support in 2026) still have three limits that last:
 
-1. The connection closes when the function reaches its maximum duration, so every client needs reconnect logic.
+1. The connection closes when the function reaches its maximum duration, so every client needs reconnect logic. Reconnecting doesn't bring back messages sent while the client was disconnected, so after every reconnect the app must refetch the current state.
 2. A reconnecting client may land on a different copy of your code.
 3. Memory belongs to one copy. A list of "who's in this room" only reaches the clients connected to that copy.
 
-So shared state and fan-out (sending one message to everyone who should get it) go through a shared store, like Redis publish/subscribe, or a managed real-time service that holds the connections for you.
+So shared state and fan-out (sending one message to everyone who should get it) go through a shared store, like Redis publish/subscribe, or a managed real-time service.
 
-**Streaming AI responses.** Models produce text a few words at a time, so stream it: return an SSE response and write each chunk as it arrives. `EventSource` can only send `GET` requests with no custom headers, so a chat that `POST`s a prompt reads the stream with `fetch` instead; AI SDKs do this for you. A stream is still one function call, so it ends at the maximum duration too. When the user closes the tab, stop the model call as well, or you keep paying for tokens nobody reads.
+**Streaming AI responses.** Models produce text a few words at a time, so stream it: return an SSE response and write each chunk as it arrives. `EventSource` can only send `GET` requests with no custom headers, so a chat that `POST`s a prompt reads the stream with `fetch` instead; AI SDKs do this for you. A stream is one function call, so it also ends at the maximum duration. When the tab closes, stop the model call too, or you pay for tokens nobody reads.
 
 ```ts
 // Next.js 16 route handler: an SSE stream of model output.
@@ -89,7 +89,7 @@ export async function POST(req: Request) {
 - Browsers allow 6 HTTP/1.1 connections per site, across all tabs; HTTP/2 negotiates more, 100 by default.
 - Vercel functions run for 300 seconds by default, so streams and sockets there close after 5 minutes unless you configure more.
 - Supabase Realtime's Free plan allows 200 concurrent connections and 100 messages per second.
-- Supabase suggests Broadcast instead of Postgres Changes once more than about 3,000 clients subscribe to the same changes, because Postgres Changes checks access once per subscriber for every change.
+- Supabase suggests Broadcast instead of Postgres Changes once about 3,000 clients subscribe to the same changes, because Postgres Changes checks access per subscriber for every change.
 
 ## Where it bites a vibe-coded app
 
@@ -130,7 +130,7 @@ create policy "room members receive messages" on realtime.messages
   );
 ```
 
-Sending needs a matching `for insert` policy. supabase-js reconnects by itself; on reconnect, reload recent messages from the table, because a broadcast sent while you were offline is gone.
+Sending needs a matching `for insert` policy. supabase-js reconnects by itself, but by default a broadcast sent while you were offline isn't redelivered, so after every reconnect, reload recent messages from the table.
 
 ## Tell your AI
 
@@ -150,7 +150,7 @@ Don't change any code yet.
 ## Check your code
 
 - [ ] No real-time state lives only in one server's memory; messages are saved to the database first.
-- [ ] Clients reconnect with backoff and reload what they missed.
+- [ ] Clients reconnect with backoff, and refetch current state from the database after every reconnect, because messages sent while they were disconnected aren't replayed.
 - [ ] Every channel checks who may listen and who may send; Supabase channels are private, with RLS on `realtime.messages`.
 - [ ] Self-hosted WebSocket upgrades check `Origin` and the user's session.
 - [ ] AI streams check the user and a rate limit first, and stop the model call when the client goes away.
@@ -164,9 +164,9 @@ Don't change any code yet.
 
 **Answers**
 
-1. The data flows one way, server to browser, and the next prompt is a normal request. SSE is plain HTTP, so it works with ordinary routes, and the browser reconnects automatically.
+1. Data flows one way, server to browser, and the next prompt is a normal request. SSE is plain HTTP, so it works with ordinary routes.
 2. Rooms are kept in memory, and production runs several copies, so users connected to different copies never see each other's messages. Fan-out has to go through a shared store or a managed service.
-3. CORS doesn't apply to WebSockets, and the browser may send your session cookie with the upgrade request, for example from a page on another of your subdomains, or always if the cookie is `SameSite=None`. Without an `Origin` check, that page could open a socket as your signed-in user.
+3. CORS doesn't apply to WebSockets, and the browser may send your session cookie with the upgrade, for example from a page on another of your subdomains. Without an `Origin` check, that page could open a socket as your signed-in user.
 
 ## Go deeper
 
