@@ -32,7 +32,7 @@ The shape of a typical team app:
 
 - `bigint generated always as identity`: 8 bytes, counts up, compact and fast. It reveals how many rows you have and is trivially guessable, so keep it out of URLs strangers see.
 - `uuid default gen_random_uuid()`: a random UUID (version 4), 16 bytes. Unguessable, can be created in the browser, safe to show. On very large tables, random values spread inserts across the index, a little slower.
-- UUID version 7 starts with a timestamp, so new IDs sort together like a counter. Postgres has `uuidv7()` from version 18; on Supabase's Postgres 17, generate them in the app. They reveal when each row was created.
+- UUID version 7 starts with a timestamp, so new IDs sort together like a counter. Postgres has `uuidv7()` from version 18; check yours with `show server_version;`, and on older versions generate them in the app. They reveal when each row was created.
 
 None of these is access control: a random ID is harder to guess, but doesn't stop someone who has it from a shared link or a log. Row Level Security does ([Data access](../../ship/03-data-access.md)).
 
