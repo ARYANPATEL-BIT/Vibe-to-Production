@@ -68,11 +68,12 @@ Scaling isn't just "does it stay up?" It's "does it stay affordable?" Things tha
 
 ## Load testing (when you have something to protect)
 
-Before a launch you expect to spike (Product Hunt, a big newsletter, a paid campaign), simulate it:
+Before a launch you expect to spike (Product Hunt, a big newsletter, a paid campaign), simulate it. [Finding the bottleneck](../learn/02-scaling/01-finding-the-bottleneck.md) walks through it, with a k6 script.
 
-- Use [k6](https://k6.io) (free, open source) to hit your main pages and API routes with a few hundred virtual users **against a staging environment**, never production.
-- Watch: response times, error rate, database CPU, and whether rate limits trigger as expected.
-- Ask your AI to write the k6 script from your list of key user flows.
+- Use [k6](https://k6.io) (free, open source) against a **production build on your own machine** (`next build`, then `next start`), pointed at a **staging** Supabase project. Never production.
+- **Don't load test a Vercel deployment, previews included.** Vercel permits load testing only on Enterprise plans, arranged in advance. Supabase asks for load tests on a staging project, bans request flooding, and wants two weeks' notice from Team and Enterprise customers before heavy tests.
+- Stub paid calls (AI, email, SMS, payments) so the test doesn't run up bills or hit their rate limits.
+- Watch: error rate, p95 and p99 response times, database CPU and connections, and whether rate limits trigger as expected.
 
 ## Done when
 
@@ -83,4 +84,4 @@ Before a launch you expect to spike (Product Hunt, a big newsletter, a paid camp
 - [ ] Direct Postgres connections use the pooler
 - [ ] Cost per active user is known; spending caps and budget alerts are set
 - [ ] Public pages are cached; images are optimized
-- [ ] (Before a big launch) a load test against staging passed
+- [ ] (Before a big launch) a load test of a local build against a staging database passed
