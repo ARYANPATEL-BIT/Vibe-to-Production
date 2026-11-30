@@ -188,7 +188,8 @@ export default {
           // Resend sends once per key within 24 hours, even if this job runs twice.
           { idempotencyKey: `receipt/${job.message.order_id}` },
         );
-        if (sendError) throw new Error(sendError.message); // Resend returns errors; it doesn't throw
+        // Resend returns API errors instead of throwing; a network failure can still throw. The catch handles both.
+        if (sendError) throw new Error(sendError.message);
         await ctx.supabaseAdmin.rpc("finish_email", { p_msg_id: job.msg_id });
       } catch {
         await ctx.supabaseAdmin.rpc("fail_email", { p_msg_id: job.msg_id, p_read_ct: job.read_ct, p_message: job.message });
