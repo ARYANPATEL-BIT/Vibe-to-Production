@@ -35,7 +35,7 @@ Plus the knowledge behind them:
 | [`content/ship/`](content/ship/) | Plain-language guides: security, data access, scalability, reliability, observability, payments, legal, testing, customer-readiness |
 | [`content/ship/pre-launch.md`](content/ship/pre-launch.md) | The full go/no-go list, marked blocker vs. should-fix |
 | [`content/ship/playbooks/`](content/ship/playbooks/) | Stack-specific guides. Currently: [Next.js + Supabase + Vercel](content/ship/playbooks/nextjs-supabase-vercel.md) |
-| [`content/learn/`](content/learn/) | A system design curriculum in 11 parts, from foundations to case studies. Part 0 (Foundations) and Part 1 batch A (APIs, webhooks, real-time and databases: 8 lessons in Building blocks) are written; the rest is in progress |
+| [`content/learn/`](content/learn/) | A system design curriculum in 11 parts, from foundations to case studies. Part 0 (Foundations) and Part 1 (Building blocks) are written; the rest is in progress |
 | [`site/`](site/) | The documentation website built from `content/`, live at [aryanpatel-bit.github.io/Vibe-to-Production](https://aryanpatel-bit.github.io/Vibe-to-Production/) |
 | [`template/`](template/) | A small working Next.js + Supabase app with auth, row-level security, rate limiting, validation, logging, error tracking, security headers and tests already wired. Copy from it or start from it |
 
