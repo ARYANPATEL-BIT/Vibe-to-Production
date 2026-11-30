@@ -1,6 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
+import { clientIp } from "@/lib/client-ip";
 import { env } from "@/lib/env";
 import { log } from "@/lib/log";
 import { rateLimit } from "@/lib/ratelimit";
@@ -15,7 +16,7 @@ export async function sendMagicLink(_prev: LoginState, formData: FormData): Prom
   const email = parsed.data.email.toLowerCase();
 
   // Limit by IP (stops bots) and by email (stops someone flooding one inbox).
-  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const ip = clientIp(await headers());
   const byIp = await rateLimit(`login:ip:${ip}`);
   const byEmail = await rateLimit(`login:email:${email}`);
   if (!byIp.ok || !byEmail.ok) return { error: "Too many attempts. Try again in a minute." };
