@@ -60,7 +60,7 @@ Three consequences follow:
 | Handles a sudden spike | Only up to what you've provisioned | Starts more copies automatically | The provider scales it |
 | Memory between requests | Yes, until it restarts | No | Not your concern |
 | Cold starts | None | Yes, on the first request after a quiet spell | None for you |
-| Long tasks, WebSockets | Fine | Time limits; WebSockets need a separate service | Built-in real-time on some (Supabase, Firebase) |
+| Long tasks, WebSockets | Fine | Time limits; where hosts support WebSockets, connections close at the time limit and each copy has its own memory ([Real-time updates](../01-building-blocks/04-real-time.md)) | Built-in real-time on some (Supabase, Firebase) |
 | Where your security rules live | Your server code | Your function code | The database's access rules |
 
 ## Numbers to remember
@@ -80,7 +80,7 @@ Ask an AI to rate-limit your login form and you often get this:
 const attempts = new Map<string, number>();
 
 export async function POST(req: Request) {
-  const ip = req.headers.get("x-forwarded-for") ?? "unknown";
+  const ip = req.headers.get("x-forwarded-for") ?? "unknown"; // a second bug: see below
   const count = (attempts.get(ip) ?? 0) + 1;
   attempts.set(ip, count);
   if (count > 5) return new Response("Too many attempts", { status: 429 });
@@ -88,7 +88,7 @@ export async function POST(req: Request) {
 }
 ```
 
-Locally there's one process, so the test passes. In production an attacker's guesses spread across many copies, and none of them ever counts to six. The same goes for in-memory caches, sessions, "already sent this email" flags and job queues. Keep counters in a shared store; the [security guide](../../ship/02-security.md#6-rate-limiting-and-abuse) shows how.
+Locally there's one process, so the test passes. In production an attacker's guesses spread across many copies, and none of them ever counts to six. The same goes for in-memory caches, sessions, "already sent this email" flags and job queues. Keep counters in a shared store; the [security guide](../../ship/02-security.md#6-rate-limiting-and-abuse) shows how. Reading the IP straight from `x-forwarded-for` is a second bug, because on many hosts the client can write part of that header: [Load balancers, proxies and gateways](../01-building-blocks/13-load-balancers-proxies-and-gateways.md) shows which value to trust.
 
 ## Tell your AI
 
