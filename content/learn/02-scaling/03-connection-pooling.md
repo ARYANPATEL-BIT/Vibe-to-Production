@@ -77,7 +77,7 @@ const client = postgres(process.env.DATABASE_URL!); // postgresql://postgres:...
 export const db = drizzle({ client });
 ```
 
-On Vercel, each function copy can open up to 10 connections. A launch-day spike passes 60, and the app fails with connection errors while the database itself is barely busy.
+On Vercel, each function copy can open up to 10 connections. A launch-day spike passes 60, and the app fails while the database itself is barely busy. Postgres refuses new connections with `remaining connection slots are reserved for roles with the SUPERUSER attribute`, or, once every slot including the reserved ones is taken, `sorry, too many clients already`.
 
 The fix, following Supabase's guidance for serverless (drizzle-orm 0.45, postgres.js 3.x and later). Use the transaction-mode pooler string, one connection per copy, prepared statements off, and encryption required:
 
