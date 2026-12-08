@@ -1,11 +1,19 @@
 # OPTIONAL: nightly encrypted Supabase backup, kept as a private workflow artifact for 14 days.
 # Only use this in a PRIVATE repository. Read guardrails/README.md before enabling.
+# In a private repository, artifacts count against the account's GitHub Actions storage quota
+# (500 MB on GitHub Free, shared with GitHub Packages). 14 nightly backups must fit in it.
+# Not in the backup: Storage files, role passwords, Vault secrets, Supabase Queues (pgmq) and
+# scheduled jobs (pg_cron). guardrails/README.md says how to recreate them.
 #
 # Needs two repository secrets (Settings -> Secrets and variables -> Actions):
 #   SUPABASE_DB_URL     Session pooler connection string (Supabase -> Connect -> Session pooler).
 #                       Use the pooler: GitHub runners have no IPv6, and the direct connection needs it.
 #   BACKUP_PASSPHRASE   A long random passphrase. Store a copy in your password manager:
 #                       without it, the backups can't be decrypted.
+# Optional:
+#   BACKUP_HEARTBEAT_URL  Ping URL from a dead-man's-switch monitor (e.g. Healthchecks.io's free plan).
+#                       It alerts you when a night passes with no successful backup, including
+#                       when the workflow never runs at all, which GitHub's failure notification can't do.
 name: Database backup
 
 on:
@@ -23,24 +31,35 @@ jobs:
     steps:
       - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
-          version: latest
+          version: 3.5.0 # Pinned: the CLI chooses pg_dump's version and flags. Upgrade on purpose.
+          # This job doesn't check out your repo, so the CLI runs pg_dump for its default Postgres
+          # major version (17 in CLI 3.5.0), not your project's. pg_dump reads older servers (15, 17)
+          # but refuses newer ones, so if your project is upgraded past 17 this job fails until you
+          # pin a CLI version whose default matches.
 
       - name: Dump roles, schema and data
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           mkdir backup
-          supabase db dump --db-url "$SUPABASE_DB_URL" -f backup/roles.sql --role-only
-          supabase db dump --db-url "$SUPABASE_DB_URL" -f backup/schema.sql
-          supabase db dump --db-url "$SUPABASE_DB_URL" -f backup/data.sql --data-only --use-copy
+          supabase db dump --remote="$SUPABASE_DB_URL" -f backup/roles.sql --role-only
+          supabase db dump --remote="$SUPABASE_DB_URL" -f backup/schema.sql
+          supabase db dump --remote="$SUPABASE_DB_URL" -f backup/data.sql --data-only --use-copy \
+            -x "storage.buckets_vectors" -x "storage.vector_indexes"
+          for f in backup/*.sql; do test -s "$f" || { echo "::error::$f is empty"; exit 1; }; done
 
       - name: Compress and encrypt
         env:
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
         run: |
+          set -o pipefail
           tar -czf backup.tar.gz backup
-          gpg --batch --yes --pinentry-mode loopback --symmetric --cipher-algo AES256 \
-            --passphrase "$BACKUP_PASSPHRASE" -o backup.tar.gz.gpg backup.tar.gz
+          # The passphrase goes in on stdin, not the command line.
+          printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 -o backup.tar.gz.gpg backup.tar.gz
+          # Prove the file decrypts and the archive reads before uploading it.
+          printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --pinentry-mode loopback --passphrase-fd 0 \
+            -d backup.tar.gz.gpg | tar -tzf - > /dev/null
           rm -rf backup backup.tar.gz
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -49,3 +68,12 @@ jobs:
           path: backup.tar.gz.gpg
           retention-days: 14
           if-no-files-found: error
+
+      - name: Heartbeat (optional)
+        env:
+          BACKUP_HEARTBEAT_URL: ${{ secrets.BACKUP_HEARTBEAT_URL }}
+        run: |
+          # A failed ping doesn't fail the backup; the monitor alerts on the missing ping instead.
+          if [ -n "$BACKUP_HEARTBEAT_URL" ]; then
+            curl -fsS --retry 3 --max-time 10 "$BACKUP_HEARTBEAT_URL" > /dev/null || echo "::warning::Heartbeat ping failed"
+          fi
