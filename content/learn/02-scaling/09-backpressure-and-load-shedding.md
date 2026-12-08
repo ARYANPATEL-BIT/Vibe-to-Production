@@ -53,7 +53,7 @@ A simulation: a service handles 100 requests a second; new requests arrive at 15
 
 If refused attempts cost nothing, the storm was milder (a peak of 411, overloaded until second 15), but it still outlasted the spike.
 
-**Queue depth is the warning sign.** A queue that keeps growing means work arrives faster than it's finished. Watch the queue's length and the age of its oldest job, and alert before users notice. A **circuit breaker**, which stops calling a failing dependency for a while, is the next step.
+**Queue depth is the warning sign.** A queue that keeps growing means work arrives faster than it's finished. Watch the queue's length and the age of its oldest job, and alert before users notice. A **circuit breaker**, which stops calling a failing dependency for a while, is the next step ([Circuit breakers and graceful degradation](../04-reliability-and-ops/03-circuit-breakers-and-graceful-degradation.md)).
 
 ## Trade-offs
 
