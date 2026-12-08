@@ -75,6 +75,8 @@ Supabase's free plan doesn't include daily backups. `backup.yml` dumps your data
 
 **Only use this in a private repository.** Anyone with read access to the repo can download artifacts. The encryption is a second lock, not a reason to relax the first.
 
+In a private repository, artifacts count against your account's GitHub Actions storage quota: 500 MB on GitHub Free, shared with GitHub Packages. Fourteen nightly backups have to fit, so check the size of the first artifact and shorten `retention-days` if needed.
+
 Setup:
 1. Supabase dashboard → **Connect** → copy the **Session pooler** connection string (GitHub's runners don't support IPv6, which the direct connection needs). Put your database password in it.
 2. Repo → **Settings → Secrets and variables → Actions** → add `SUPABASE_DB_URL` (the string above) and `BACKUP_PASSPHRASE` (a long random passphrase, also saved in your password manager).
@@ -83,8 +85,12 @@ Setup:
 **Restore test (do this once before launch):**
 
 ```bash
-# download the artifact from the workflow run page, then:
-gpg -d backup.tar.gz.gpg > backup.tar.gz && tar -xzf backup.tar.gz
+# download the artifact from the workflow run page (or: gh run download <run-id>), then
+# type the passphrase at the silent prompt. It stays off the screen and out of your shell history.
+read -rs BACKUP_PASSPHRASE
+printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+  -o backup.tar.gz -d backup.tar.gz.gpg
+tar -xzf backup.tar.gz
 
 # restore into a SCRATCH Supabase project, never production
 psql --single-transaction --variable ON_ERROR_STOP=1 \
@@ -95,7 +101,15 @@ psql --single-transaction --variable ON_ERROR_STOP=1 \
   --dbname "postgresql://...scratch-project-connection-string..."
 ```
 
-Open the scratch project's table editor and check your data is there. Uploaded files in Storage are not included; back those up separately if they matter.
+Open the scratch project's table editor and check your data is there. Your tables and your users (`auth`) are in the backup. These are not, so plan for them:
+
+- **Uploaded files in Storage.** Only their records are in the database. Back the files up separately if they matter.
+- **Role passwords.** Reset any custom login role's password after restoring.
+- **Vault secrets.** Re-create them after restoring, from wherever you keep the originals.
+- **Supabase Queues (pgmq).** Neither the queues nor their messages are in the backup. Keep each `pgmq.create(...)` call in a migration file and run it again after restoring; messages still waiting at backup time are lost.
+- **Scheduled jobs (pg_cron).** Keep each `cron.schedule(...)` call in a migration file and run it again after restoring.
+
+**Optional: a heartbeat, so silence gets noticed.** GitHub sends a failed scheduled run's notification only to whoever last changed the cron line (or last re-enabled the workflow), and a run that never starts has no failure to report, for example when the workflow is disabled or your Actions minutes run out. A dead-man's-switch monitor works the other way round: it expects a ping every night and alerts you when one doesn't arrive. [Healthchecks.io](https://healthchecks.io/)'s free Hobbyist plan monitors 20 jobs. Create a check with a one-day period and a few hours' grace, then add its ping URL as the repository secret `BACKUP_HEARTBEAT_URL`. The workflow pings it only after the backup has been uploaded.
 
 ## What guardrails can't catch
 
