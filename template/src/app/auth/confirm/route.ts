@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
   }
 
   if (failed) {
-    log.warn("sign-in link rejected");
+    log.warn("sign-in link rejected", { requestId: request.headers.get("x-request-id") ?? undefined });
     redirect("/login?error=link");
   }
   redirect("/dashboard");
