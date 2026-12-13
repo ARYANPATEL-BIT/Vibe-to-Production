@@ -5,6 +5,7 @@ import { clientIp } from "@/lib/client-ip";
 import { env } from "@/lib/env";
 import { log } from "@/lib/log";
 import { rateLimit } from "@/lib/ratelimit";
+import { requestId } from "@/lib/request-id";
 import { createClient } from "@/lib/supabase/server";
 import { emailSchema } from "@/lib/validation";
 
@@ -28,7 +29,7 @@ export async function sendMagicLink(_prev: LoginState, formData: FormData): Prom
   });
 
   if (error) {
-    log.error("magic link failed", { reason: error.message });
+    log.error("magic link failed", { requestId: await requestId(), reason: error.message });
     return { error: "Couldn't send the link. Please try again." };
   }
 
