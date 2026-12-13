@@ -17,3 +17,5 @@ Don't run migrations, delete anything, or deploy without asking me first.
 ```
 
 **After it's fixed**, write a short note in `docs/incidents/YYYY-MM-DD.md`: what happened, impact, root cause, the fix, and one thing that would prevent it next time (a test, a guardrail, a rule in AGENTS.md). Then add that thing.
+
+For the whole process (roles, keeping a timeline, a blameless postmortem, and when exposed user data means you must notify a regulator or users), see [Incident response and postmortems](../content/learn/04-reliability-and-ops/09-incident-response-and-postmortems.md).
