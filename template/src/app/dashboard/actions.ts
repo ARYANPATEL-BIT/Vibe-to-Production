@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { log } from "@/lib/log";
 import { rateLimit } from "@/lib/ratelimit";
+import { requestId } from "@/lib/request-id";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import { noteSchema } from "@/lib/validation";
 
@@ -26,11 +27,11 @@ export async function createNote(_prev: NoteState, formData: FormData): Promise<
   const { error } = await supabase.from("notes").insert({ content: parsed.data.content, user_id: userId });
 
   if (error) {
-    log.error("create note failed", { userId, code: error.code });
+    log.error("create note failed", { requestId: await requestId(), userId, code: error.code });
     return { error: "Couldn't save your note. Please try again." };
   }
 
-  log.info("note created", { userId });
+  log.info("note created", { requestId: await requestId(), userId });
   revalidatePath("/dashboard");
   return {};
 }
@@ -46,7 +47,7 @@ export async function deleteNote(formData: FormData) {
   // Row Level Security already blocks deleting other people's notes.
   // The user_id filter is a second lock on the same door.
   const { error } = await supabase.from("notes").delete().eq("id", id.data).eq("user_id", userId);
-  if (error) log.error("delete note failed", { userId, code: error.code });
+  if (error) log.error("delete note failed", { requestId: await requestId(), userId, code: error.code });
 
   revalidatePath("/dashboard");
 }
