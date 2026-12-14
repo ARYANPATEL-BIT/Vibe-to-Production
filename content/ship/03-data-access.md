@@ -63,7 +63,7 @@ How to read a policy:
 |---|---|---|
 | Table created without `enable row level security` | Anyone with the public key reads and writes everything | Every table, every time. The audit prompt checks this |
 | `using (true)` "to make it work" | Same as no RLS | Write the real ownership condition |
-| UPDATE policy with `using` but no `with check` | User edits their own row and changes `user_id` to someone else's, or edits fields they shouldn't | Always add `with check` to update policies |
+| UPDATE policy whose `with check` is looser than its `using`, e.g. `with check (true)` | User edits their own row and changes `user_id` to someone else's. (With no `with check` at all, Postgres reuses `using`, which blocks this.) And a policy can't compare old and new values, so it won't stop edits to fields like `role` | Make `with check` at least as strict as `using`, and grant UPDATE only on the columns users may change |
 | `role` or `is_admin` column on the profile table the user can update | Any user makes themselves admin | Keep roles in a separate table users can't write to, or block those columns with a check |
 | Using the **service role / secret key** in code that handles user requests | Bypasses RLS completely | Secret key only for admin scripts and trusted background jobs. Never in the browser, never for normal requests |
 | Views and `security definer` functions | They can bypass RLS | Create views `with (security_invoker = true)`; avoid `security definer` unless you understand it |
