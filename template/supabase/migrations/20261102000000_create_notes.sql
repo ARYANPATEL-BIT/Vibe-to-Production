@@ -26,6 +26,7 @@ create policy "users delete own notes" on public.notes
 
 -- No update policy: notes can't be edited. No policy = no access.
 
--- Explicit grants: signed-out visitors (anon) get nothing.
-revoke all on public.notes from anon;
+-- Explicit grants. Many Supabase projects give new tables every privilege by default,
+-- including TRUNCATE, which ignores RLS. Take them all away, then grant only what the policies cover.
+revoke all on public.notes from anon, authenticated;
 grant select, insert, delete on public.notes to authenticated;
