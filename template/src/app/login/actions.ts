@@ -29,6 +29,14 @@ export async function sendMagicLink(_prev: LoginState, formData: FormData): Prom
   });
 
   if (error) {
+    // With sign-ups turned off, Supabase refuses addresses it doesn't know ("signup_disabled",
+    // or "otp_disabled" with shouldCreateUser: false) and sends a link to the ones it does.
+    // Answer both the same way, or this form tells anyone which emails have accounts.
+    // The log line keeps a misconfiguration visible to you; it never includes the address.
+    if (error.code === "signup_disabled" || error.code === "otp_disabled") {
+      log.info("magic link refused for an unknown address", { requestId: await requestId(), code: error.code });
+      return { sent: true };
+    }
     log.error("magic link failed", { requestId: await requestId(), reason: error.message });
     return { error: "Couldn't send the link. Please try again." };
   }
