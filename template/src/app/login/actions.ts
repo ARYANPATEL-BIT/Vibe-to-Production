@@ -6,7 +6,7 @@ import { env } from "@/lib/env";
 import { log } from "@/lib/log";
 import { rateLimit } from "@/lib/ratelimit";
 import { requestId } from "@/lib/request-id";
-import { createClient } from "@/lib/supabase/server";
+import { sendSignInEmail } from "@/lib/supabase/sign-in-email";
 import { emailSchema } from "@/lib/validation";
 
 export type LoginState = { error?: string; sent?: boolean };
@@ -22,11 +22,9 @@ export async function sendMagicLink(_prev: LoginState, formData: FormData): Prom
   const byEmail = await rateLimit(`login:email:${email}`);
   if (!byIp.ok || !byEmail.ok) return { error: "Too many attempts. Try again in a minute." };
 
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithOtp({
-    email,
-    options: { emailRedirectTo: `${env.NEXT_PUBLIC_SITE_URL}/auth/confirm` },
-  });
+  // Sent with the visitor's IP (the same value as above), so Supabase Auth's per-IP limit counts
+  // each visitor separately instead of everyone as this server.
+  const { error } = await sendSignInEmail(email, `${env.NEXT_PUBLIC_SITE_URL}/auth/confirm`, ip);
 
   if (error) {
     // With sign-ups turned off, Supabase refuses addresses it doesn't know ("signup_disabled",
