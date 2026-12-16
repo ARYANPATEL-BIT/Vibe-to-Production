@@ -15,6 +15,7 @@ Stack: Next.js 16 · Supabase (auth + Postgres) · Upstash Redis (rate limiting)
 | Input validation | `src/lib/validation.ts` | Every input checked on the server with zod |
 | Rate limiting | `src/lib/ratelimit.ts` | Per-IP and per-user limits, stored in Redis, fails closed in production |
 | Safe auth flow | `src/app/login/actions.ts`, `src/app/auth/confirm/route.ts` | Magic link, no email enumeration, no open redirect |
+| Per-visitor sign-in limits | `src/lib/supabase/sign-in-email.ts` | Sends each visitor's IP to Supabase Auth, so its per-IP limit isn't one bucket shared by everyone |
 | Security headers | `next.config.ts` | CSP, HSTS, clickjacking and sniffing protection |
 | Error tracking | `src/instrumentation.ts`, `src/instrumentation-client.ts`, `src/app/global-error.tsx` | Server and browser errors go to Sentry, without customer PII |
 | Structured logs | `src/lib/log.ts` | One JSON line per event, searchable in your host's log viewer |
@@ -39,7 +40,7 @@ You need Node.js 20.9 or newer.
    npm run dev
    ```
 
-Locally, rate limiting is skipped if Upstash isn't configured. In production it's required.
+Locally, rate limiting is skipped if Upstash isn't configured, and sign-in works without `SUPABASE_SECRET_KEY`. In production both are required.
 
 ## Deploy it
 
@@ -48,7 +49,9 @@ Locally, rate limiting is skipped if Upstash isn't configured. In production it'
 3. Create a free Next.js project at [sentry.io](https://sentry.io) and copy its DSN.
 4. In Vercel → Project → Settings → Environment Variables, add every variable from `.env.example` with production values. `NEXT_PUBLIC_SITE_URL` is your real domain.
 5. In Supabase, update Site URL and Redirect URLs to your real domain.
-6. Point a free uptime monitor (e.g. UptimeRobot or Better Stack free tier) at `https://your-domain/api/health`.
+6. In Supabase, open **Authentication → Rate Limits** and turn on **Enable IP address forwarding**. Create a secret key just for sign-in under **Settings → API Keys**, and add it in Vercel as `SUPABASE_SECRET_KEY`. Without both, Supabase Auth counts every visitor as your server: 30 sign-in requests per 5 minutes, shared by everyone. Supabase skips its own CAPTCHA check for requests made with a secret key, so if you add a CAPTCHA, verify the token on your server before sending the link.
+7. Set up custom SMTP before launch. Supabase's built-in email sender sends only 2 emails an hour per project, on every plan, and only to members of your project's team, so real customers won't get sign-in links. With custom SMTP set up in the dashboard, the limit starts at 30 an hour, and you can change it. See Supabase's [custom SMTP guide](https://supabase.com/docs/guides/auth/auth-smtp).
+8. Point a free uptime monitor (e.g. UptimeRobot or Better Stack free tier) at `https://your-domain/api/health`.
 
 ## Commands
 
