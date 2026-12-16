@@ -27,7 +27,7 @@ Stack: Next.js 16 · Supabase (auth + Postgres) · Upstash Redis (rate limiting)
 You need Node.js 20.9 or newer.
 
 1. Create a free project at [supabase.com](https://supabase.com).
-2. In the Supabase dashboard, open **SQL Editor**, paste the contents of `supabase/migrations/20261102000000_create_notes.sql`, and run it. Then paste and run `supabase/checks/notes_two_account_check.sql`: it should print `notes RLS: all checks passed`, and it rolls back, leaving nothing behind.
+2. In the Supabase dashboard, open **SQL Editor** and run each file in `supabase/migrations/`, in filename order: paste its contents, then run it. Then paste and run `supabase/checks/notes_two_account_check.sql`: it should print `notes RLS: all checks passed`, and it rolls back, leaving nothing behind. Set up from an earlier copy of this template? Run `supabase/migrations/20261216000000_notes_revoke_default_privileges.sql` and the check again.
 3. In **Authentication → URL Configuration**, set Site URL to `http://localhost:3000` and add `http://localhost:3000/auth/confirm` to Redirect URLs.
 4. Copy the env file and fill in the Supabase values from **Project Settings → API**:
    ```bash
