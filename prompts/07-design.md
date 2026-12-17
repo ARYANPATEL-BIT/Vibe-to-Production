@@ -28,6 +28,8 @@ Before any more code is written, help me design the system and write it down in 
    - Risks: what is most likely to break, get slow or get expensive first, and the warning sign to watch for.
    - What not to build yet: things that sound necessary but the numbers don't justify, and the number at which each would become worth it.
 
+5. For each key decision that would be hard to reverse (a one-way door, such as the database, auth provider, hosting region or how money is stored), also write an architecture decision record in docs/adr/adr-NNN.md, numbered in order and never reused. Use Michael Nygard's sections: Title, Context (the forces and numbers behind it), Decision ("We will ..."), Status (proposed or accepted) and Consequences (all of them, not only the good ones). Link each ADR from Key decisions. Never rewrite an accepted ADR: when a decision changes, write a new one and mark the old one superseded.
+
 Default to the simplest design that meets the numbers: one app on managed services, with the server in the same region as the database. Don't add microservices, queues, caches, read replicas or extra databases unless the estimates show they're needed. If you add one, show the number that requires it.
 
 For lesson links, use the lessons listed at https://aryanpatel-bit.github.io/Vibe-to-Production/llms.txt: pick them by their descriptions and link to their URLs. If no lesson fits a decision, say so instead of linking something unrelated.
@@ -35,4 +37,4 @@ For lesson links, use the lessons listed at https://aryanpatel-bit.github.io/Vib
 Don't write any application code.
 ```
 
-**After:** read "What not to build yet" first. If it's empty, ask the agent to justify every part of the design with a number. Ask your agent to update `DESIGN.md` whenever a decision changes, and run this again when your real numbers pass the estimates.
+**After:** read "What not to build yet" first. If it's empty, ask the agent to justify every part of the design with a number. Ask your agent to update `DESIGN.md`, and add an ADR, whenever a decision changes, and run this again when your real numbers pass the estimates.
