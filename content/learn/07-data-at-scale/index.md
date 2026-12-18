@@ -1,4 +1,4 @@
 ---
 title: "Data at scale"
-description: "Data modeling, partitioning, replication, search, analytics pipelines and migrations on live systems."
+description: "Search, transactional versus analytical work, data pipelines and change data capture, time-series data, and geospatial data, mostly inside Postgres."
 ---
