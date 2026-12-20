@@ -8,6 +8,7 @@ export function baseOptions(): BaseLayoutProps {
     },
     links: [
       { text: 'Learn', url: '/learn/00-foundations', active: 'none' },
+      { text: 'Paths', url: '/paths' },
       { text: 'Ship it', url: '/ship/00-start-here', active: 'none' },
       { text: 'Get it', url: '/get-it', active: 'nested-url' },
     ],
