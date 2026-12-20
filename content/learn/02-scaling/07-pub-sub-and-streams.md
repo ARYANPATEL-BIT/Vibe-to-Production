@@ -36,7 +36,7 @@ The difference only shows when something is offline. A pub/sub message sent whil
 **The tools you'll meet:**
 
 - **Postgres LISTEN/NOTIFY** is pub/sub inside your database. A notification is sent only when its transaction commits, and never if it rolls back. Only sessions listening at that moment receive it. Payloads must be under 8,000 bytes by default. Undelivered notifications wait in a queue of up to 8 GB, and once it's full, transactions that call `NOTIFY` fail at commit. `LISTEN` needs a direct or session-mode connection: through a transaction-mode pooler the notification can reach the wrong client ([Connection pooling](./03-connection-pooling.md)).
-- **Supabase Realtime Broadcast** is pub/sub to browsers ([Real-time updates](../01-building-blocks/04-real-time.md)). It has a short replay: private channels can fetch up to 25 messages that were sent from the database, from about the last 3 days (supabase-js 2.74.0 or later). That's a catch-up for a reconnecting screen, not a queue.
+- **Supabase Realtime Broadcast** is pub/sub to browsers ([Real-time updates](../01-building-blocks/04-real-time.md)). It has a short replay: a client joining a private channel can fetch up to 100 recent messages (25 by default), from at most the last 72 hours. Messages sent from the database are kept for this automatically; a client's own only if it sends them with `persist`. That's a catch-up for a reconnecting screen, not a queue.
 - **Redis pub/sub** is "at-most-once", in Redis's own words: a subscriber that's disconnected loses the message for good. **Redis Streams** are a log with consumer groups. An entry stays **pending** until its consumer acknowledges it with `XACK`, and `XAUTOCLAIM` lets another consumer take entries a crashed one left behind.
 - **Kafka** and similar services are logs built for very high volume, for when many systems read the same events.
 
@@ -57,7 +57,7 @@ In tests on Postgres 17 and Redis 8:
 |---|---|---|---|---|
 | Supabase Queues (`pgmq`) | Queue | Messages wait | No | Work that must happen |
 | Postgres LISTEN/NOTIFY | Pub/sub | Lost | No | A doorbell: "look at the table now" |
-| Supabase Broadcast | Pub/sub | Lost, apart from a short replay | Up to 25 messages | Live screens that reload state on reconnect |
+| Supabase Broadcast | Pub/sub | Lost, apart from a short replay | Up to 100 messages | Live screens that reload state on reconnect |
 | Redis pub/sub | Pub/sub | Lost | No | Fan-out of live events across server copies |
 | Redis Streams | Log | Entries wait, pending until acknowledged | Until trimmed | Work plus fan-out, if you already run Redis |
 | Kafka-style log | Log | Events wait, within retention | Within retention | Many systems reading the same high-volume events |
@@ -65,7 +65,7 @@ In tests on Postgres 17 and Redis 8:
 ## Numbers to remember
 
 - `NOTIFY` payloads: under 8,000 bytes by default. Its waiting queue: 8 GB, and a full one makes `NOTIFY` fail at commit.
-- Supabase Broadcast replay: up to 25 messages, private channels, sent from the database, from about the last 3 days.
+- Supabase Broadcast replay: 25 messages by default, 100 at most, private channels only, kept 72 hours.
 - In a test, a worker that drains the queue on start-up picked up 2 jobs queued during its downtime within 30 ms of starting.
 
 ## Where it bites a vibe-coded app
