@@ -2,6 +2,8 @@
 
 **Vibe code it. Ship it like a professional.**
 
+Read it as a website: **https://aryanpatel-bit.github.io/Vibe-to-Production/**
+
 AI can build your app in a weekend. It won't, by default, make it safe to put in front of paying customers. This repo is the missing half: what production-ready actually means, written for founders who don't have a senior engineer to ask, plus the rules, prompts and automated checks that make your AI build it that way.
 
 Built for non-developer founders and indie hackers using Claude Code, Cursor, Codex, Lovable, Bolt, Replit or any other AI coding tool.
@@ -35,7 +37,7 @@ Plus the knowledge behind them:
 | [`content/ship/`](content/ship/) | Plain-language guides: security, data access, scalability, reliability, observability, payments, legal, testing, customer-readiness |
 | [`content/ship/pre-launch.md`](content/ship/pre-launch.md) | The full go/no-go list, marked blocker vs. should-fix |
 | [`content/ship/playbooks/`](content/ship/playbooks/) | Stack-specific guides. Currently: [Next.js + Supabase + Vercel](content/ship/playbooks/nextjs-supabase-vercel.md) |
-| [`content/learn/`](content/learn/) | A system design curriculum in 11 parts, from foundations to case studies. Parts 0–9 (Foundations, Building blocks, Scaling, Distributed systems, Reliability and ops, Security by design, Architecture patterns, Data at scale, AI systems, and Case studies) are written. Part 10 (The method) is in progress |
+| [`content/learn/`](content/learn/) | A system design curriculum in 11 parts, all written: 80 lessons and 12 case studies. Foundations, Building blocks, Scaling, Distributed systems, Reliability and ops, Security by design, Architecture patterns, Data at scale, AI systems, Case studies, and The method |
 | [`site/`](site/) | The documentation website built from `content/`, live at [aryanpatel-bit.github.io/Vibe-to-Production](https://aryanpatel-bit.github.io/Vibe-to-Production/) |
 | [`template/`](template/) | A small working Next.js + Supabase app with auth, row-level security, rate limiting, validation, logging, error tracking, security headers and tests already wired. Copy from it or start from it |
 
@@ -78,12 +80,13 @@ Can't run terminal commands in your tool? Copy [`agent-rules/`](agent-rules/) an
 
 **Starting a new project**
 1. Read [`content/ship/00-start-here.md`](content/ship/00-start-here.md) (10 minutes).
-2. Run the [plan prompt](prompts/01-plan.md) to produce your `SPEC.md`.
-3. Run the [design prompt](prompts/07-design.md) to estimate your scale and produce a `DESIGN.md`. New to system design? Start with [Part 0: Foundations](content/learn/00-foundations/).
-4. On Next.js + Supabase? Copy [`template/`](template/) as your starting point.
-5. Install the rules and guardrails with the [one-prompt install](#install-in-one-prompt), or copy [`agent-rules/`](agent-rules/) and [`guardrails/`](guardrails/) into your project by hand.
-6. Build one feature at a time with the [build](prompts/02-build.md) and [review](prompts/03-review.md) prompts.
-7. Before launch: [security audit](prompts/04-security-audit.md), [launch review](prompts/05-launch.md), [pre-launch checklist](content/ship/pre-launch.md).
+2. Learn as you go: follow the "Ship it" path on the [learning paths page](https://aryanpatel-bit.github.io/Vibe-to-Production/paths), and read a lesson when you reach its topic.
+3. Run the [plan prompt](prompts/01-plan.md) to produce your `SPEC.md`.
+4. Run the [design prompt](prompts/07-design.md) to estimate your scale and produce a `DESIGN.md`.
+5. On Next.js + Supabase? Copy [`template/`](template/) as your starting point.
+6. Install the rules and guardrails with the [one-prompt install](#install-in-one-prompt), or copy [`agent-rules/`](agent-rules/) and [`guardrails/`](guardrails/) into your project by hand.
+7. Build one feature at a time with the [build](prompts/02-build.md) and [review](prompts/03-review.md) prompts.
+8. Before launch: [security audit](prompts/04-security-audit.md), [launch review](prompts/05-launch.md), [pre-launch checklist](content/ship/pre-launch.md).
 
 **Already built something?**
 1. Paste the [one-prompt install](#install-in-one-prompt) into your AI tool inside the project. (Manual fallback: copy [`agent-rules/`](agent-rules/) and [`guardrails/`](guardrails/) into it.)
