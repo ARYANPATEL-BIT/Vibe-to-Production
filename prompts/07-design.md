@@ -38,3 +38,5 @@ Don't write any application code.
 ```
 
 **After:** read "What not to build yet" first. If it's empty, ask the agent to justify every part of the design with a number. Ask your agent to update `DESIGN.md`, and add an ADR, whenever a decision changes, and run this again when your real numbers pass the estimates.
+
+**Worked examples:** [The design method](../content/learn/10-the-method/01-the-design-method.md) walks through these steps by hand, and the [case studies](../content/learn/09-case-studies/index.md) apply them to common products.
