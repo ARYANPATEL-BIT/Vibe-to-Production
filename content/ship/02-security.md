@@ -78,7 +78,7 @@ Anything that comes from outside (form fields, URL parameters, headers, uploaded
 |---|---|---|
 | **SQL injection** | User types `'; DROP TABLE users; --` into a search box | Use the database client's query builder or parameterized queries. Never build SQL by gluing strings together |
 | **XSS (cross-site scripting)** | User's "bio" contains `<script>` that runs in other users' browsers and steals their sessions | Let React/Vue/Svelte render text normally. Never use `dangerouslySetInnerHTML`, `v-html` or `innerHTML` on user content. If you must render user HTML or Markdown, sanitize it with DOMPurify |
-| **Open redirect** | `yoursite.com/login?next=https://evil.com` sends users to a phishing page after login | Only redirect to fixed paths, or check that `next` starts with `/` and not `//` |
+| **Open redirect** | `yoursite.com/login?next=https://evil.com` sends users to a phishing page after login | Only redirect to fixed paths. Checking that `next` starts with `/` and not `//` isn't enough: browsers read `/\evil.com` as another site too. If you need `next`, use the [validator in the OAuth lesson](../learn/05-security-by-design/03-oauth-and-oidc.md#where-it-bites-a-vibe-coded-app) |
 | **SSRF** | User submits a URL for your server to fetch, and points it at internal services | If you fetch user-supplied URLs, allow only `https:` and block private IP ranges, or use an allowlist of domains |
 | **Mass assignment** | User adds `"role": "admin"` to a profile update request | Validate with a schema that lists only the fields a user may change. Never pass the whole request body to the database |
 
