@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { Code } from '@/components/code';
 import { pluginCommands } from '@/lib/install';
 import { repoUrl } from '@/lib/shared';
-import { getLearnParts } from '@/lib/source';
+import { getLearnParts, getLessons } from '@/lib/source';
 
 const layers = [
   {
@@ -28,6 +28,7 @@ function Label({ children }: { children: React.ReactNode }) {
 
 export default function HomePage() {
   const parts = getLearnParts();
+  const [firstLesson] = getLessons();
 
   return (
     <main className="mx-auto w-full max-w-5xl px-6">
@@ -50,8 +51,11 @@ export default function HomePage() {
           >
             Start here
           </Link>
-          <Link href="/learn/00-foundations" className="underline-offset-4 hover:underline">
-            Learn system design
+          <Link href={firstLesson.url} className="underline-offset-4 hover:underline">
+            Start learning: lesson 1
+          </Link>
+          <Link href="/paths" className="underline-offset-4 hover:underline">
+            Learning paths
           </Link>
         </div>
       </section>
@@ -96,7 +100,15 @@ export default function HomePage() {
         <Label>Learn</Label>
         <h2 className="mt-4 max-w-2xl text-3xl font-medium">A system design curriculum in eleven parts.</h2>
         <p className="mt-4 max-w-2xl leading-relaxed text-fd-muted-foreground">
-          From how a request travels to designing systems you can defend. Lessons are being written now.
+          From how a request travels to designing systems you can defend. New to this? Start with{' '}
+          <Link href={firstLesson.url} className="font-medium text-fd-foreground underline underline-offset-4">
+            {firstLesson.data.title}
+          </Link>
+          , or pick a{' '}
+          <Link href="/paths" className="font-medium text-fd-foreground underline underline-offset-4">
+            learning path
+          </Link>
+          .
         </p>
         <ol className="mt-10 grid md:grid-cols-2 md:gap-x-12">
           {parts.map((part) => (
