@@ -1,7 +1,9 @@
 import { loader } from 'fumadocs-core/source';
+import { applyMdxPreset } from 'fumadocs-mdx/config';
 import { defineDocs } from 'fumadocs-mdx/macro';
 import { metaSchema, pageSchema } from 'fumadocs-core/source/schema';
 import { z } from 'zod';
+import { codeThemes } from './shared';
 
 const level = z.enum(['foundation', 'builder', 'scale', 'deep']);
 export type Level = z.infer<typeof level>;
@@ -15,6 +17,7 @@ const docs = defineDocs({
   dir: '../content',
   docs: {
     schema: ({ path }) => pageSchema.extend({ level: isLesson(path) ? level : level.optional() }),
+    mdxOptions: applyMdxPreset({ rehypeCodeOptions: { themes: codeThemes } }),
   },
   meta: {
     schema: metaSchema,
@@ -24,6 +27,18 @@ const docs = defineDocs({
 export const source = loader({
   baseUrl: '/',
   source: docs.toFumadocsSource(),
+  pageTree: {
+    transformers: [
+      {
+        // Name each folder after its index page ("AI systems"), not its folder name ("08 ai systems").
+        folder(node, folderPath) {
+          const index = this.storage.read(`${folderPath}/index.md`);
+          if (index?.format === 'page' && index.data.title) node.name = index.data.title;
+          return node;
+        },
+      },
+    ],
+  },
 });
 
 /** The 11 curriculum parts (content/learn/<part>/index.md), in order. */
