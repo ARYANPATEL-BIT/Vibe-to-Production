@@ -2,8 +2,13 @@ import Link from 'next/link';
 import { Code } from '@/components/code';
 import { pluginCommands } from '@/lib/install';
 import { blobUrl, extractBlock, extractTableRows } from '@/lib/repo';
+import { pageMetadata } from '@/lib/metadata';
 
-export const metadata = { title: 'Get it', description: 'Install the vibe-to-prod Claude Code plugin, or copy the files.' };
+export const metadata = pageMetadata({
+  title: 'Get it',
+  description: 'Install the vibe-to-prod Claude Code plugin, or copy the files.',
+  path: '/get-it',
+});
 
 export default function Page() {
   const commands = extractTableRows('README.md', '`/vibe:');
@@ -33,10 +38,10 @@ export default function Page() {
         <tbody>
           {commands.map(([command, description]) => (
             <tr key={command}>
-              <td className="whitespace-nowrap">
+              <td className="md:whitespace-nowrap">
                 <code>{command.replaceAll('`', '')}</code>
               </td>
-              <td>{description}</td>
+              <td>{description.split('`').map((text, i) => (i % 2 ? <code key={i}>{text}</code> : text))}</td>
             </tr>
           ))}
         </tbody>
