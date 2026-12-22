@@ -66,6 +66,17 @@ Then open your project in Claude Code and run `/vibe:setup`. It adds the rules a
 | `/vibe:launch` | Checks you're ready for real customers and gives a go / no-go verdict |
 | `/vibe:incident [what's broken]` | Walks you through a production problem: stop the damage, find the cause, fix it |
 
+### Updating the plugin
+
+Claude Code doesn't update this plugin on its own unless you turn auto-update on. To get the latest version, run these in your terminal:
+
+```text
+claude plugin marketplace update vibe-to-prod
+claude plugin update vibe@vibe-to-prod
+```
+
+Then run `/reload-plugins` in any Claude Code session that's already open, or start a new one. To update automatically from now on, run `/plugin` in Claude Code, open the **Marketplaces** tab, select `vibe-to-prod` and turn auto-update on. What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
+
 ### Install in one prompt
 
 Using Cursor, Codex or another agent? Open your project in it and paste this:
