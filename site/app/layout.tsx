@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Fraunces, JetBrains_Mono } from 'next/font/google';
 import { Provider } from '@/components/provider';
 import { appName, siteUrl } from '@/lib/shared';
+import { ogImage, siteDescription, siteTitle } from '@/lib/metadata';
 import './global.css';
 
 // Display face for headings, monospace for commands and code. Self-hosted by next/font at build time.
@@ -10,9 +11,11 @@ const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-jetbrains-mo
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: { default: `${appName}: vibe code it, ship it like a professional`, template: `%s · ${appName}` },
-  description:
-    'What production-ready actually means for AI-built apps, plus the rules, prompts and automated checks that make your AI build it that way.',
+  title: { default: siteTitle, template: `%s · ${appName}` },
+  description: siteDescription,
+  // Fallbacks for pages without their own; every real page sets its canonical URL with pageMetadata().
+  openGraph: { type: 'website', siteName: appName, images: [ogImage] },
+  twitter: { card: 'summary_large_image', images: [ogImage] },
 };
 
 export default function Layout({ children }: LayoutProps<'/'>) {
