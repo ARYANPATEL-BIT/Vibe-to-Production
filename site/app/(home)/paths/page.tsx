@@ -1,10 +1,12 @@
 import Link from 'next/link';
 import { getLessons, source, type Level } from '@/lib/source';
+import { pageMetadata } from '@/lib/metadata';
 
-export const metadata = {
+export const metadata = pageMetadata({
   title: 'Learning paths',
   description: 'Every lesson sorted into two paths by level, plus the case studies.',
-};
+  path: '/paths',
+});
 
 type Lesson = ReturnType<typeof getLessons>[number];
 type PathId = 'ship-it' | 'go-deeper';
