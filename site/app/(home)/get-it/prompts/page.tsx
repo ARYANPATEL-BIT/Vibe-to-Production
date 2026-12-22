@@ -1,8 +1,13 @@
 import { Code } from '@/components/code';
 import { RepoMarkdown } from '@/components/repo-markdown';
 import { blobUrl, extractBlock, extractTitle, listRepoFiles, rawUrl, readRepoFile } from '@/lib/repo';
+import { pageMetadata } from '@/lib/metadata';
 
-export const metadata = { title: 'Prompts', description: 'Copy-paste prompts for each phase.' };
+export const metadata = pageMetadata({
+  title: 'Prompts',
+  description: 'Copy-paste prompts for each phase.',
+  path: '/get-it/prompts',
+});
 
 const readmeFile = 'prompts/README.md';
 
