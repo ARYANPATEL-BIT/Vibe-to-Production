@@ -1,7 +1,12 @@
 {
   "name": "vibe",
+  "version": "1.0.0",
   "description": "Production-ready guardrails, prompts and audits for vibe-coded apps: set up rules and automated checks, then plan, design, build, review, audit, launch and handle incidents.",
   "author": {
     "name": "ARYANPATEL-BIT"
-  }
+  },
+  "homepage": "https://aryanpatel-bit.github.io/Vibe-to-Production/",
+  "repository": "https://github.com/ARYANPATEL-BIT/Vibe-to-Production",
+  "license": "MIT",
+  "keywords": ["security", "production", "guardrails", "system-design", "supabase", "nextjs"]
 }
