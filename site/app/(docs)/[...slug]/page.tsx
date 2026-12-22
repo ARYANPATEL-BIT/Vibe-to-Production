@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { createRelativeLink } from 'fumadocs-ui/mdx';
 import type { Metadata } from 'next';
 import { getMDXComponents } from '@/components/mdx';
+import { pageMetadata } from '@/lib/metadata';
 
 export default async function Page(props: PageProps<'/[...slug]'>) {
   const params = await props.params;
@@ -39,5 +40,5 @@ export async function generateMetadata(props: PageProps<'/[...slug]'>): Promise<
   const page = source.getPage(params.slug);
   if (!page) notFound();
 
-  return { title: page.data.title, description: page.data.description };
+  return pageMetadata({ title: page.data.title, description: page.data.description, path: page.url });
 }
