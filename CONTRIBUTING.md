@@ -99,3 +99,12 @@ level: builder
 ## Template changes
 
 Run `npm run check` in `template/` before opening a PR. CI runs the same checks.
+
+## Releasing
+
+The whole repo is the Claude Code plugin, and plugin users stay on the version they installed until the `version` in `.claude-plugin/plugin.json` changes. So a change to `skills/`, `prompts/`, `content/`, `agent-rules/`, `guardrails/` or `INSTALL.md` reaches them only in a release:
+
+1. Bump `version` in `.claude-plugin/plugin.json`: patch for fixes, minor for new lessons, prompts or commands, major when a command is renamed or removed. Don't also set a version in `marketplace.json`.
+2. Add an entry at the top of `CHANGELOG.md`.
+3. Run `claude plugin validate . --strict` from the repo root. It must pass.
+4. Tag the release `vX.Y.Z` and publish a GitHub release with the changelog entry as its notes.
