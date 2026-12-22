@@ -3,6 +3,9 @@ import { Code } from '@/components/code';
 import { pluginCommands } from '@/lib/install';
 import { repoUrl } from '@/lib/shared';
 import { getLearnParts, getLessons } from '@/lib/source';
+import { pageMetadata, siteDescription } from '@/lib/metadata';
+
+export const metadata = pageMetadata({ description: siteDescription, path: '/' });
 
 const layers = [
   {
@@ -60,7 +63,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="grid gap-10 border-b py-16 md:grid-cols-[1fr_1.3fr] md:gap-16">
+      <section className="grid grid-cols-1 gap-10 border-b py-16 md:grid-cols-[1fr_1.3fr] md:gap-16">
         <div>
           <Label>Install</Label>
           <h2 className="mt-4 text-3xl font-medium">Two commands in Claude Code.</h2>
