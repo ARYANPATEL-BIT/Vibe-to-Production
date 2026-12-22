@@ -11,4 +11,4 @@ What the user is building: $ARGUMENTS
 
 Use that to fill the [bracketed] placeholder. If it's empty, ask the user what they're building before you start.
 
-The lessons are also on disk: to pick them, read the `description:` line in each `${CLAUDE_PLUGIN_ROOT}/content/learn/*/*.md` file instead of fetching llms.txt, and link to each lesson's site URL, `https://aryanpatel-bit.github.io/Vibe-to-Production/learn/<part>/<slug>`.
+The lessons are on disk, so don't fetch llms.txt or the site. To pick them, read the `description:` line in each `${CLAUDE_PLUGIN_ROOT}/content/learn/*/*.md` file (skip `index.md`). Link each one as `https://aryanpatel-bit.github.io/Vibe-to-Production/learn/<part>/<slug>`, where `<part>` is its folder and `<slug>` its filename without `.md`. Every lesson file has a page at that URL, so you don't need to open it to check.
